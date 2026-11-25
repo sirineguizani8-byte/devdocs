@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accueil - DevDocs{% endblock %}
+
+{% block body %}
+    <h1 class="mb-4">Derniers tutoriels</h1>
+    <div class="row g-4">
+        {% for tutorial in tutorials %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <span class="badge bg-primary mb-2">{{ tutorial.category.name }}</span>
+                        <h5 class="card-title">{{ tutorial.title }}</h5>
+                        <p class="card-text">{{ tutorial.content|striptags|slice(0, 120) }}...</p>
+                        <div class="mb-2">
+                            {% for tag in tutorial.tags %}
+                                <span class="badge bg-secondary">{{ tag.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="card-footer text-muted small">
+                        Par {{ tutorial.author.pseudonyme }} le {{ tutorial.createdAt|date('d/m/Y') }}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <p>Aucun tutoriel pour le moment.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
