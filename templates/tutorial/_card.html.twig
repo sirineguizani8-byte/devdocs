@@ -1,0 +1,25 @@
+<div class="col">
+  <div class="card h-100 shadow-sm">
+    <div class="card-body">
+      <a href="{{ path('app_category_show', {id: tutorial.category.id}) }}"
+         class="badge bg-primary text-decoration-none mb-2">{{ tutorial.category.name }}</a>
+
+      <h5 class="card-title">
+        <a href="{{ path('app_tutorial_show', {slug: tutorial.slug}) }}"
+           class="text-decoration-none text-dark">{{ tutorial.title }}</a>
+      </h5>
+
+      <p class="card-text text-muted">{{ tutorial.content|striptags|slice(0, 120) }}...</p>
+
+      <div class="mb-2">
+        {% for tag in tutorial.tags %}
+          <a href="{{ path('app_tag_show', {id: tag.id}) }}"
+             class="badge bg-secondary text-decoration-none">{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-footer small text-muted">
+      Par {{ tutorial.author.pseudonyme }} · {{ tutorial.createdAt|date('d/m/Y') }}
+    </div>
+  </div>
+</div>
