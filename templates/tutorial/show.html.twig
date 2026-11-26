@@ -20,7 +20,22 @@
   </article>
 
   <hr>
-  <h2 class="h4">Commentaires ({{ tutorial.comments|length }})</h2>
+  <h2 class="h4 mb-3">Commentaires ({{ tutorial.comments|length }})</h2>
+
+  {% if commentForm %}
+    <div class="card mb-4">
+      <div class="card-body">
+        {{ form_start(commentForm) }}
+          {{ form_widget(commentForm) }}
+          <button type="submit" class="btn btn-primary mt-2">Commenter</button>
+        {{ form_end(commentForm) }}
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-info">
+      <a href="{{ path('app_login') }}">Connectez-vous</a> pour laisser un commentaire.
+    </div>
+  {% endif %}
 
   {% for comment in tutorial.comments %}
     <div class="card mb-3">
