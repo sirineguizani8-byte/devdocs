@@ -6,6 +6,8 @@ use App\Entity\Tutorial;
 use App\Form\CommentType;
 use App\Form\TutorialType;
 use App\Repository\TutorialRepository;
+use App\Security\Voter\TutorialVoter;
+use App\Service\NotificationMailer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +23,8 @@ class TutorialController extends AbstractController
         Request $request,
         EntityManagerInterface $em,
         SluggerInterface $slugger,
-        TutorialRepository $repository
+        TutorialRepository $repository,
+        NotificationMailer $notifier
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -33,7 +36,6 @@ class TutorialController extends AbstractController
             $tutorial->setAuthor($this->getUser());
             $tutorial->setCreatedAt(new \DateTimeImmutable());
 
-            // unique slug
             $base = (string) $slugger->slug($tutorial->getTitle())->lower();
             $slug = $base;
             $i = 2;
@@ -45,7 +47,7 @@ class TutorialController extends AbstractController
             $em->persist($tutorial);
             $em->flush();
 
-            // Step 8 (Mailer): the admin notification email will be sent here
+            $notifier->sendNewTutorialNotification($tutorial);
 
             $this->addFlash('success', 'Votre tutoriel a été publié.');
             return $this->redirectToRoute('app_tutorial_show', ['slug' => $tutorial->getSlug()]);
@@ -56,6 +58,43 @@ class TutorialController extends AbstractController
             'page_title' => 'Rédiger un tutoriel',
             'button_label' => 'Publier',
         ]);
+    }
+
+    #[Route('/tutorial/{id}/edit', name: 'app_tutorial_edit', requirements: ['id' => '\d+'])]
+    public function edit(Tutorial $tutorial, Request $request, EntityManagerInterface $em): Response
+    {
+        // Voter: only the author gets through (otherwise 403)
+        $this->denyAccessUnlessGranted(TutorialVoter::EDIT, $tutorial);
+
+        $form = $this->createForm(TutorialType::class, $tutorial);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->flush();
+
+            $this->addFlash('success', 'Tutoriel modifié.');
+            return $this->redirectToRoute('app_tutorial_show', ['slug' => $tutorial->getSlug()]);
+        }
+
+        return $this->render('tutorial/form.html.twig', [
+            'form' => $form,
+            'page_title' => 'Modifier le tutoriel',
+            'button_label' => 'Enregistrer',
+        ]);
+    }
+
+    #[Route('/tutorial/{id}/delete', name: 'app_tutorial_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(Tutorial $tutorial, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyAccessUnlessGranted(TutorialVoter::DELETE, $tutorial);
+
+        if ($this->isCsrfTokenValid('delete' . $tutorial->getId(), $request->getPayload()->getString('_token'))) {
+            $em->remove($tutorial);
+            $em->flush();
+            $this->addFlash('success', 'Tutoriel supprimé.');
+        }
+
+        return $this->redirectToRoute('app_home');
     }
 
     #[Route('/tutorial/{slug}', name: 'app_tutorial_show')]
